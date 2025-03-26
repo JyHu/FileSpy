@@ -26,4 +26,11 @@ enum VisualStyle: String, Identifiable, CaseIterable {
         case .radar: "chart.pie.fill"
         }
     }
+    
+    var keyEquivalent: KeyEquivalent {
+        switch self {
+        case .treeMap: "1"
+        case .radar: "2"
+        }
+    }
 }

@@ -13,39 +13,52 @@ struct FileListView: View {
     var body: some View {
         VStack {
             ScrollView {
-                if let items = activeFileItems() {
-                    LazyVStack {
-                        ForEach(items) { child in
-                            if child.children == nil {
-                                makeFileRow(of: child)
-                            } else {
-                                Button {
-                                    viewModel.chooice(child)
-                                } label: {
-                                    makeFileRow(of: child)
-                                }
-                                .buttonStyle(.borderless)
-                            }
-                        }
-                    }
-                    .padding(.vertical, 5)
+                if let item = viewModel.hoveringItem ?? viewModel.currentActiveNode() {
+                    _FileListView(fileItem: item)
                 } else {
-                    VStack { }
+                    Text("No Data")
                 }
             }
         }
     }
 }
 
-private extension FileListView {
+private struct _FileListView: View {
+    @ObservedObject var fileItem: FileItem
+    @ObservedObject var viewModel = FSViewModel.shared
+    
+    var body: some View {
+        LazyVStack {
+            ForEach(fileItem.sortedChildren) { child in
+                if child.children == nil {
+                    makeFileRow(of: child)
+                } else {
+                    Button {
+                        viewModel.chooice(child)
+                    } label: {
+                        makeFileRow(of: child)
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
+        }
+        .padding(.vertical, 5)
+    }
+
     @ViewBuilder
     func makeFileRow(of item: FileItem) -> some View {
         HStack {
             HStack {
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(item.color)
+                    .frame(width: 24, height: 18)
+                
                 Image(systemName: item.children == nil ? "doc" : "folder")
                     .frame(width: 30)
+                    .foregroundStyle(Color(.labelColor))
                 
                 Text(item.name)
+                    .foregroundStyle(Color(.labelColor))
                 
                 Spacer()
                 
@@ -57,17 +70,5 @@ private extension FileListView {
         }
         .frame(height: 20)
         .padding(.horizontal, 10)
-    }
-    
-    func activeFileItems() -> [FileItem]? {
-        if let items = viewModel.hoveringItem?.fileItem.children, items.count > 0 {
-            return items
-        }
-        
-        if viewModel.sortedItems.count > 0 {
-            return viewModel.sortedItems
-        }
-        
-        return nil
     }
 }

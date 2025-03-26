@@ -13,19 +13,10 @@ struct RootView: View {
     
     var body: some View {
         makeContentView()
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
             .toolbar {
                 ToolbarItem {
                     Button {
-                        let openPanel = NSOpenPanel()
-                        openPanel.allowsMultipleSelection = false
-                        openPanel.canChooseDirectories = true
-                        openPanel.canChooseFiles = true
-                        guard openPanel.runModal() == .OK else { return }
-                        guard let url = openPanel.url else { return }
-                        
-                        viewModel.load(url)
+                        chooiceFile()
                     } label: {
                         Image(systemName: "folder")
                     }
@@ -42,7 +33,7 @@ struct RootView: View {
                     } label: {
                         Image(systemName: "sdcard")
                     }
-                    .disabled(viewModel.sortedItems.count == 0)
+                    .disabled(viewModel.fileHandler == nil)
                 }
             }
             .onDrop(of: [ .fileURL ], isTargeted: nil) { providers in
@@ -65,13 +56,17 @@ private extension RootView {
             VStack {
                 Spacer()
                 
-                Text("Drop a file or folder here")
+                Text("Drop a file or folder, or double click here")
                     .font(.title)
                     .foregroundColor(.secondary)
                 
                 Spacer()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.secondary.opacity(0.1))
+            .onTapGesture(count: 2) {
+                chooiceFile()
+            }
         } else {
             VSplitView {
                 HStack {
@@ -82,6 +77,7 @@ private extension RootView {
                             } label: {
                                 Label(style.displayName, systemImage: style.systemSymbolName)
                             }
+                            .keyboardShortcut(style.keyEquivalent, modifiers: .command)
                         }
                     } label: {
                         HStack(spacing: 2) {
@@ -98,11 +94,10 @@ private extension RootView {
                     
                     Spacer()
                     
-                    if viewModel.style == .treeMap {
-                        makeSorterView()
-                    }
+                    makeSorterView()
                 }
                 .frame(height: 30)
+                .padding(.horizontal, 18)
                 
                 HSplitView {
                     makeChartView()
@@ -135,15 +130,17 @@ private extension RootView {
                 }
                 .buttonStyle(.borderless)
                 
-                ForEach(0..<viewModel.histories.count, id: \.self) { index in
-                    let item = viewModel.histories[index]
+                let histories = viewModel.hoveringItem?.routePath ?? viewModel.histories
+                
+                ForEach(0..<histories.count, id: \.self) { index in
+                    let item = histories[index]
                     
                     Button(item.name) {
                         viewModel.chooice(item)
                     }
                     .buttonStyle(.borderless)
                     
-                    if index != viewModel.histories.count - 1 {
+                    if index != histories.count - 1 {
                         Image(systemName: "chevron.right")
                     }
                 }
@@ -175,3 +172,15 @@ private extension RootView {
     }
 }
 
+private extension RootView {
+    func chooiceFile() {
+        let openPanel = NSOpenPanel()
+        openPanel.allowsMultipleSelection = false
+        openPanel.canChooseDirectories = true
+        openPanel.canChooseFiles = true
+        guard openPanel.runModal() == .OK else { return }
+        guard let url = openPanel.url else { return }
+        
+        viewModel.load(url)
+    }
+}

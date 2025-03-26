@@ -12,28 +12,34 @@ class FSViewModel: ObservableObject {
     static let shared = FSViewModel()
     
     /// 当前文件的根结点
-    @Published private(set) var fileHandler: FileItem?
+    @Published private(set) var fileHandler: FileItem? {
+        didSet {
+            fileHandler?.buildTree()
+        }
+    }
     
     /// 当前的显示风格
     @Published var style: VisualStyle = .treeMap {
         didSet {
-            resortAllItems()
+            recheckTreeNodes()
         }
     }
     
     /// 点击的文件路径
     @Published var histories: [FileItem] = []
+    
     /// 用于排序的数据类别
     @Published var sortCategory: SorterCategory = .size
     /// 排序的方式
     @Published var sortStrategy: SorterStrategy = .none
     
-    /// 用于显示的当前节点下的数据
-    @Published var sortedItems: [FileItem] = []
-    
-    @Published var fanItems: [FanItem] = []
     @Published var maxLevel: Int = 0
-    @Published var hoveringItem: FanItem?
+    
+    @Published var hoveringItem: FileItem?
+    
+    func currentActiveNode() -> FileItem? {
+        return histories.last ?? fileHandler
+    }
     
     func load(_ url: URL) {
         if url.pathExtension == "json" {
@@ -44,7 +50,7 @@ class FSViewModel: ObservableObject {
                 
                 self.fileHandler = fileItem
                 self.histories = []
-                resortAllItems()
+                recheckTreeNodes()
             } catch {
                 print(error)
             }
@@ -52,7 +58,7 @@ class FSViewModel: ObservableObject {
             if let fileItem = FileEnumerator.parse(url) {
                 self.fileHandler = fileItem
                 self.histories = []
-                resortAllItems()
+                recheckTreeNodes()
             }
         }
     }
@@ -72,7 +78,7 @@ class FSViewModel: ObservableObject {
     
     func popToRoot() {
         histories = []
-        resortAllItems()
+        recheckTreeNodes()
     }
     
     func chooice(_ item: FileItem) {
@@ -86,25 +92,14 @@ class FSViewModel: ObservableObject {
             histories.append(item)
         }
         
-        resortAllItems()
+        recheckTreeNodes()
     }
     
     func performClickAction() {
-        var current:FanItem? = hoveringItem
-        var tmpHistories: [FileItem] = []
-        
-        if let current {
-            tmpHistories.append(current.fileItem)
+        if let current = hoveringItem {
+            self.histories = current.routePath
+            recheckTreeNodes()
         }
-        
-        while let parent = current?.parent {
-            tmpHistories.insert(parent.fileItem, at: 0)
-            current = parent
-        }
-        
-        self.histories = tmpHistories
-        
-        resortAllItems()
     }
     
     func resort(_ category: SorterCategory) {
@@ -115,43 +110,25 @@ class FSViewModel: ObservableObject {
             sortStrategy = .descending
         }
         
-        resortAllItems()
+        fileHandler?.sorted(by: sortCategory, strategy: sortStrategy)
+        
+        recheckTreeNodes()
     }
     
-    func resortAllItems() {
-        if style == .treeMap {
-            guard let currentItem = histories.last else {
-                if let fileHandler = fileHandler {
-                    sortedItems = [fileHandler]
+    func recheckTreeNodes() {
+        if style == .radar {
+            if let maxLevel = currentActiveNode()?.buildForRadarChart() {
+                self.maxLevel = maxLevel
+                
+                if let node = currentActiveNode() {
+                    print("\(node)")
                 }
-
-                return
             }
-
-            if let children = currentItem.children {
-                if sortStrategy == .none {
-                    sortedItems = children
-                } else {
-                    sortedItems = children.sorted { (lhs, rhs) -> Bool in
-                        switch sortCategory {
-                        case .name: sortStrategy == .ascending ? lhs.name < rhs.name : lhs.name > rhs.name
-                        case .size: sortStrategy == .ascending ? lhs.size < rhs.size : lhs.size > rhs.size
-                        case .count: sortStrategy == .ascending ? (lhs.count ?? 0) < (rhs.count ?? 0) : (lhs.count ?? 0) > (rhs.count ?? 0)
-                        }
-                    }
-                }
-            } else {
-                sortedItems = []
-            }
-        } else {
-            guard let activeItem = histories.last ?? fileHandler else { return }
-            
-            (self.fanItems, self.maxLevel) = FanItem.instance(of: activeItem)
         }
     }
     
     func findHoveringItem(at point: CGPoint, center: CGPoint, radius: Double) {
-        self.hoveringItem = fanItems.first { $0.isContains(point: point, center: center, radius: radius, maxLevel: maxLevel) }
+        self.hoveringItem = currentActiveNode()?.findHoveringRadarItem(at: point, center: center, radius: radius, maxLevel: maxLevel)
     }
 }
 

@@ -18,12 +18,10 @@ struct TreeMapView: View {
     
     var body: some View {
         GeometryReader { geometry in
-            ZStack(alignment: .topLeading) {
-                if viewModel.sortedItems.count == 0 {
-                    VStack { }
-                } else {
-                    heatMap(for: viewModel.sortedItems, in: geometry.size)
-                }
+            if let sortedItems = viewModel.currentActiveNode()?.sortedChildren, !sortedItems.isEmpty {
+                heatMap(for: sortedItems, in: geometry.size)
+            } else {
+                VStack { }
             }
         }
     }

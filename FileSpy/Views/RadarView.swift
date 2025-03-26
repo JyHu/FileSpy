@@ -15,44 +15,42 @@ struct RadarView: View {
         GeometryReader { proxy in
             let size = proxy.size
             
-            let center = CGPoint(x: size.width / 2, y: size.height / 2)
-            let radius = min(size.width, size.height) / 2 - 10
-            
-            Canvas { context, size in
-                func draw(fan: FanItem, active: Bool) {
-                    let r = radius * Double(fan.level) / Double(viewModel.maxLevel) + (active ? 5 : 0)
-                    
-                    var path = Path()
-                    path.move(to: center)
-                    path.addArc(center: center, radius: r, startAngle: Angle(degrees: fan.startDegree), endAngle: Angle(degrees: fan.endDegree), clockwise: false)
-                    path.closeSubpath()
-                    context.fill(path, with: .color(fan.fileItem.color))
-                }
+            if let fileItem = viewModel.currentActiveNode() {
+                let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                let radius = min(size.width, size.height) / 2 - 10
                 
-                var hoveringItem: FanItem?
-                
-                for fan in viewModel.fanItems {
-                    if fan.id == viewModel.hoveringItem?.id {
-                        hoveringItem = fan
-                        continue
+                Canvas { context, size in
+                    func draw(item: FileItem) {
+                        for child in item.sortedChildren {
+                            draw(item: child)
+                        }
+                        
+                        let expand: Double = item.id == viewModel.hoveringItem?.id ? 5 : 0
+                        let r = radius * Double(item.radarLevel) / Double(viewModel.maxLevel) + expand
+                        
+                        var path = Path()
+                        path.move(to: center)
+                        path.addArc(center: center, radius: r, startAngle: Angle(degrees: item.angle.startDegree), endAngle: Angle(degrees: item.angle.endDegree), clockwise: false)
+                        path.closeSubpath()
+                        context.fill(path, with: .color(item.color))
                     }
                     
-                    draw(fan: fan, active: false)
+                    draw(item: fileItem)
                 }
-                
-                if let hoveringItem {
-                    draw(fan: hoveringItem, active: true)
+                .frame(width: size.width, height: size.height)
+                .onContinuousHover { hover in
+                    switch hover {
+                    case .active(let cGPoint): viewModel.findHoveringItem(at: cGPoint, center: center, radius: radius)
+                    case .ended: viewModel.hoveringItem = nil
+                    }
                 }
-            }
-            .frame(width: size.width, height: size.height)
-            .onContinuousHover { hover in
-                switch hover {
-                case .active(let cGPoint): viewModel.findHoveringItem(at: cGPoint, center: center, radius: radius)
-                case .ended: viewModel.hoveringItem = nil
+                .onTapGesture {
+                    viewModel.performClickAction()
                 }
-            }
-            .onTapGesture {
-                viewModel.performClickAction()
+            } else {
+                VStack {
+                    
+                }
             }
         }
     }
