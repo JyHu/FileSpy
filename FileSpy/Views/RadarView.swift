@@ -30,7 +30,13 @@ struct RadarView: View {
                         
                         var path = Path()
                         path.move(to: center)
-                        path.addArc(center: center, radius: r, startAngle: Angle(degrees: item.angle.startDegree), endAngle: Angle(degrees: item.angle.endDegree), clockwise: false)
+                        path.addArc(
+                            center: center,
+                            radius: r,
+                            startAngle: Angle(degrees: item.angle.startDegree),
+                            endAngle: Angle(degrees: item.angle.endDegree),
+                            clockwise: false
+                        )
                         path.closeSubpath()
                         context.fill(path, with: .color(item.color))
                     }
@@ -40,8 +46,10 @@ struct RadarView: View {
                 .frame(width: size.width, height: size.height)
                 .onContinuousHover { hover in
                     switch hover {
-                    case .active(let cGPoint): viewModel.findHoveringItem(at: cGPoint, center: center, radius: radius)
-                    case .ended: viewModel.hoveringItem = nil
+                    case .active(let cGPoint):
+                        viewModel.findHoveringRadarItem(at: cGPoint, center: center, radius: radius)
+                    case .ended:
+                        viewModel.hoveringItem = nil
                     }
                 }
                 .onTapGesture {

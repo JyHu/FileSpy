@@ -7,6 +7,7 @@
 
 import Foundation
 
+/// 文件的大小单位
 enum SizeUnit {
     case byte
     case kb
@@ -28,6 +29,9 @@ enum SizeUnit {
 extension Double {
     typealias SizeFormatResult = (size: Double, unit: SizeUnit)
     
+    /// 将一个文件大小转换为对应合适的单位
+    /// - Parameter unit: 当前数值对应的单位
+    /// - Returns: 转换后的结果
     func formatFileSize(with unit: SizeUnit = .byte) -> SizeFormatResult {
         func formatTB(_ num: Double) -> SizeFormatResult {
             return (num, .tb)

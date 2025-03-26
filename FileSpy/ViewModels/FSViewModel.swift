@@ -8,7 +8,7 @@
 import SwiftUI
 
 class FSViewModel: ObservableObject {
-    
+    /// 单例对象
     static let shared = FSViewModel()
     
     /// 当前文件的根结点
@@ -33,15 +33,20 @@ class FSViewModel: ObservableObject {
     /// 排序的方式
     @Published var sortStrategy: SorterStrategy = .none
     
+    /// 雷达图最大的层级
     @Published var maxLevel: Int = 0
     
+    /// 当前hover的节点
     @Published var hoveringItem: FileItem?
     
+    /// 当前展示的节点
     func currentActiveNode() -> FileItem? {
         return histories.last ?? fileHandler
     }
     
+    /// 加载一个url
     func load(_ url: URL) {
+        /// 解析json数据
         if url.pathExtension == "json" {
             do {
                 let data = try Data(contentsOf: url)
@@ -54,8 +59,10 @@ class FSViewModel: ObservableObject {
             } catch {
                 print(error)
             }
-        } else {
-            if let fileItem = FileEnumerator.parse(url) {
+        }
+        /// 解析目录
+        else {
+            if let fileItem = parse(url) {
                 self.fileHandler = fileItem
                 self.histories = []
                 recheckTreeNodes()
@@ -63,6 +70,7 @@ class FSViewModel: ObservableObject {
         }
     }
     
+    /// 将当前文件的遍历结果保存为文件到本地
     func save(to url: URL) {
         guard let fileHandler else { return }
         
@@ -76,16 +84,20 @@ class FSViewModel: ObservableObject {
         }
     }
     
+    /// 返回根结点
     func popToRoot() {
         histories = []
         recheckTreeNodes()
     }
     
+    /// 选择某个节点
     func chooice(_ item: FileItem) {
+        /// 如果跟最后一个节点相同，那么跳过，不需要管
         if item.id == histories.last?.id {
             return
         }
         
+        /// 如果选中的节点为某个父级节点，那么直接截取
         if let index = histories.firstIndex(where: { $0.id == item.id }) {
             histories = Array(histories.prefix(index + 1))
         } else {
@@ -95,6 +107,7 @@ class FSViewModel: ObservableObject {
         recheckTreeNodes()
     }
     
+    /// 触发点击事件，只有在当前hoveritem有效的情况下，点击才有用
     func performClickAction() {
         if let current = hoveringItem {
             self.histories = current.routePath
@@ -102,6 +115,7 @@ class FSViewModel: ObservableObject {
         }
     }
     
+    /// 选择了排序操作
     func resort(_ category: SorterCategory) {
         if category == sortCategory {
             sortStrategy = sortStrategy.next
@@ -110,30 +124,31 @@ class FSViewModel: ObservableObject {
             sortStrategy = .descending
         }
         
+        /// 对整颗树排序
         fileHandler?.sorted(by: sortCategory, strategy: sortStrategy)
         
         recheckTreeNodes()
     }
     
+    /// 检查所有节点，根据不同的图形类型，做不同的逻辑处理
+    /// 一般是在页面数据发生一定改变的时候调用，如数据源变更、排序方式变更等
     func recheckTreeNodes() {
         if style == .radar {
             if let maxLevel = currentActiveNode()?.buildForRadarChart() {
                 self.maxLevel = maxLevel
-                
-                if let node = currentActiveNode() {
-                    print("\(node)")
-                }
             }
         }
     }
     
-    func findHoveringItem(at point: CGPoint, center: CGPoint, radius: Double) {
+    /// 查找雷达图中当前hover的item
+    func findHoveringRadarItem(at point: CGPoint, center: CGPoint, radius: Double) {
         self.hoveringItem = currentActiveNode()?.findHoveringRadarItem(at: point, center: center, radius: radius, maxLevel: maxLevel)
     }
 }
 
-class FileEnumerator {
-    static func parse(_ fileURL: URL) -> FileItem? {
+private extension FSViewModel {
+    /// 解析本地文件
+    func parse(_ fileURL: URL) -> FileItem? {
         let path = fileURL.path
         var isDir: ObjCBool = false
         
@@ -146,7 +161,8 @@ class FileEnumerator {
         return nil
     }
     
-    private static func enumerateFilesize(directory: URL) -> FileItem {
+    /// 递归遍历所有本地文件
+    private func enumerateFilesize(directory: URL) -> FileItem {
         let fileManager = FileManager.default
         var totalSize: UInt64 = 0
         var fileCount: Int = 0

@@ -7,12 +7,14 @@
 
 import SwiftUI
 
+/// 显示样式
 enum VisualStyle: String, Identifiable, CaseIterable {
     case treeMap
     case radar
     
     var id: String { rawValue }
     
+    /// 名称
     var displayName: String {
         switch self {
         case .treeMap: "热力图"
@@ -20,6 +22,7 @@ enum VisualStyle: String, Identifiable, CaseIterable {
         }
     }
     
+    /// icon名
     var systemSymbolName: String {
         switch self {
         case .treeMap: "rectangle.3.group"
@@ -27,6 +30,7 @@ enum VisualStyle: String, Identifiable, CaseIterable {
         }
     }
     
+    /// 快捷键
     var keyEquivalent: KeyEquivalent {
         switch self {
         case .treeMap: "1"

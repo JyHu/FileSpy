@@ -7,6 +7,7 @@
 
 import SwiftUI
 
+/// 排序类型
 enum SorterCategory: String, Identifiable, CaseIterable {
     case name
     case size
@@ -23,6 +24,7 @@ enum SorterCategory: String, Identifiable, CaseIterable {
     }
 }
 
+/// 排序方向
 enum SorterStrategy: String, Identifiable, CaseIterable {
     case none
     case descending
