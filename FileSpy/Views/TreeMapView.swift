@@ -61,7 +61,7 @@ private struct _TreeMapView: View {
     }
 }
 
-extension GraphicsContext {
+private extension GraphicsContext {
     func drawFileItem(_ fileItem: FileItem, isSelected: Bool) {
         let rect = fileItem.blockRect
 
@@ -74,11 +74,10 @@ extension GraphicsContext {
         } else if rect.size.isLessThan(50) {
             drawDots(in: rect, fontSize: 12)
         } else {
-            let sizeVal = Double(fileItem.size).formatFileSize()
-            let text = String(format: "\(fileItem.name)\n%.2f \(sizeVal.unit.unit)", sizeVal.size)
+            let text = fileItem.displayInfo
             let insetRect = rect.insetBy(dx: 5, dy: 5)
             
-            if let (fontSize, textSize) = text.suitableFontSize(in: insetRect) {
+            if let (fontSize, textSize) = text.suitableFontSize(in: insetRect, initial: 18) {
                 drawText(text, in: textSize.centered(in: insetRect), fontSize: fontSize)
             } else {
                 drawDots(in: rect, fontSize: 12)
@@ -95,7 +94,7 @@ extension GraphicsContext {
 
     private func drawText(_ text: String, in rect: CGRect, fontSize: CGFloat) {
         let resolvedText = Text(text)
-            .font(.system(size: fontSize))
+            .font(.system(size: fontSize, weight: .thin))
             .foregroundColor(.black)
         
         draw(resolvedText, in: rect)

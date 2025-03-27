@@ -66,6 +66,11 @@ class FileItem: Identifiable, Codable, ObservableObject, CustomStringConvertible
         return tmpHistories
     } ()
     
+    var displayInfo: String {
+        let sizeVal = Double(size).formatFileSize()
+        return String(format: "\(name)\n%.2f \(sizeVal.unit.unit)", sizeVal.size)
+    }
+    
     enum CodingKeys: String, CodingKey {
         case children
         case name

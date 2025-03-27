@@ -42,6 +42,12 @@ struct RadarView: View {
                     }
                     
                     draw(item: fileItem)
+                    
+                    if let hoveringItem = viewModel.hoveringItem {
+                        context.draw(Text(hoveringItem.displayInfo), at: center)
+                    } else {
+                        context.draw(Text(fileItem.displayInfo), at: center)
+                    }
                 }
                 .frame(width: size.width, height: size.height)
                 .onContinuousHover { hover in

@@ -27,6 +27,13 @@ struct FileSpyApp: App {
                     .keyboardShortcut(style.keyEquivalent, modifiers: .command)
                 }
             }
+            
+            CommandGroup(replacing: .appSettings) {
+                Button("Preference") {
+                    print("preference")
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
         }
     }
 }
