@@ -11,6 +11,7 @@ import SwiftUI
 enum VisualStyle: String, Identifiable, CaseIterable {
     case treeMap
     case radar
+    case pie
     
     var id: String { rawValue }
     
@@ -19,6 +20,7 @@ enum VisualStyle: String, Identifiable, CaseIterable {
         switch self {
         case .treeMap: "热力图"
         case .radar: "雷达图"
+        case .pie: "饼状图"
         }
     }
     
@@ -27,6 +29,7 @@ enum VisualStyle: String, Identifiable, CaseIterable {
         switch self {
         case .treeMap: "rectangle.3.group"
         case .radar: "chart.pie.fill"
+        case .pie: "chart.pie.fill"
         }
     }
     
@@ -35,6 +38,7 @@ enum VisualStyle: String, Identifiable, CaseIterable {
         switch self {
         case .treeMap: "1"
         case .radar: "2"
+        case .pie: "3"
         }
     }
 }

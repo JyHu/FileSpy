@@ -116,6 +116,7 @@ private extension RootView {
         switch viewModel.style {
         case .treeMap: TreeMapView()
         case .radar: RadarView()
+        case .pie: PieChartView()
         }
     }
     

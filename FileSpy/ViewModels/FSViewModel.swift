@@ -14,7 +14,10 @@ class FSViewModel: ObservableObject {
     /// 当前文件的根结点
     @Published private(set) var fileHandler: FileItem? {
         didSet {
+            /// 对整颗树排序
+            fileHandler?.sorted(by: sortCategory, strategy: sortStrategy)
             fileHandler?.buildTree()
+            fileHandler?.calculatePieAngles()
         }
     }
     
@@ -132,6 +135,10 @@ class FSViewModel: ObservableObject {
         /// 对整颗树排序
         fileHandler?.sorted(by: sortCategory, strategy: sortStrategy)
         
+        if style == .pie {
+            fileHandler?.calculatePieAngles()
+        }
+        
         recheckTreeNodes()
     }
     
@@ -159,6 +166,23 @@ class FSViewModel: ObservableObject {
     func findHoveringTreeMapItem(at point: CGPoint) {
         self.hoveringItem = currentActiveNode()?.children?.first {
             $0.blockRect.contains(point)
+        }
+    }
+    
+    func findHoveringPieItem(at point: CGPoint, center: CGPoint, radius: Double) {
+        let dx = point.x - center.x
+        let dy = point.y - center.y
+        let sqDistance = dx * dx + dy * dy
+        
+        /// 线判断半径的有效性
+        if abs(dx) > radius || abs(dy) > radius || sqDistance > radius * radius {
+            return
+        }
+        
+        let degree = point.degree(to: center)
+        
+        self.hoveringItem = currentActiveNode()?.sortedChildren.first {
+            $0.pieInfo.startDegree < degree && degree < $0.pieInfo.endDegree
         }
     }
 }
