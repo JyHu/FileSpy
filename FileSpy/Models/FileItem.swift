@@ -15,6 +15,17 @@ class FileItem: Identifiable, Codable, ObservableObject, CustomStringConvertible
         let endDegree: Double
     }
     
+    struct PieInfo {
+        let startDegree: Double
+        let endDegree: Double
+    }
+    
+    struct RadarInfo {
+        let startDegree: Double
+        let endDegree: Double
+        let level: Int
+    }
+    
     /// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
     ///  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
     ///  文件的原始信息
@@ -40,10 +51,10 @@ class FileItem: Identifiable, Codable, ObservableObject, CustomStringConvertible
     
     /// 显示的颜色
     var color = Color.random
-    /// 角度信息，用于饼状图、雷达图使用
-    var angle = AngleInfo(startDegree: 0, endDegree: 360)
-    /// 雷达图显示时的层级
-    var radarLevel: Int = 1
+    /// 饼状图显示信息
+    var pieInfo = PieInfo(startDegree: 0, endDegree: 360)
+    /// 雷达图显示时的信息
+    var radarInfo = RadarInfo(startDegree: 0, endDegree: 360, level: 1)
     /// treemap模式下每个节点的位置信息
     var blockRect: CGRect = CGRect.zero
     

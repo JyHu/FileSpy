@@ -12,8 +12,7 @@ extension FileItem {
     func buildForRadarChart() -> Int {
         /// 递归计算
         func compile(for previousNode: FileItem, from startDegree: Double, to endDegree: Double, level: Int) -> Int {
-            previousNode.angle = AngleInfo(startDegree: startDegree, endDegree: endDegree)
-            previousNode.radarLevel = level
+            previousNode.radarInfo = RadarInfo(startDegree: startDegree, endDegree: endDegree, level: level)
             
             var maxLevel = level
             
@@ -92,10 +91,10 @@ private extension FileItem {
     /// - Parameter degree: 需要判断的角度
     /// - Returns: Bool
     func contains(degree: Double) -> Bool {
-        if angle.startDegree <= angle.endDegree {
-            return degree >= angle.startDegree && degree <= angle.endDegree
+        if radarInfo.startDegree <= radarInfo.endDegree {
+            return degree >= radarInfo.startDegree && degree <= radarInfo.endDegree
         } else {
-            return degree >= angle.startDegree || degree <= angle.endDegree
+            return degree >= radarInfo.startDegree || degree <= radarInfo.endDegree
         }
     }
     
@@ -106,8 +105,8 @@ private extension FileItem {
     ///   - maxLevel: 雷达图有多少层
     /// - Returns: Bool
     func isWithinDistance(_ sqDistance: Double, maxRadius: Double, maxLevel: Int) -> Bool {
-        let minR = maxRadius * Double(radarLevel - 1) / Double(maxLevel)
-        let maxR = maxRadius * Double(radarLevel) / Double(maxLevel)
+        let minR = maxRadius * Double(radarInfo.level - 1) / Double(maxLevel)
+        let maxR = maxRadius * Double(radarInfo.level) / Double(maxLevel)
         
         return (minR * minR)...(maxR * maxR) ~= sqDistance
     }

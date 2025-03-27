@@ -26,15 +26,15 @@ struct RadarView: View {
                         }
                         
                         let expand: Double = item.id == viewModel.hoveringItem?.id ? 5 : 0
-                        let r = radius * Double(item.radarLevel) / Double(viewModel.maxRadarLevel) + expand
+                        let r = radius * Double(item.radarInfo.level) / Double(viewModel.maxRadarLevel) + expand
                         
                         var path = Path()
                         path.move(to: center)
                         path.addArc(
                             center: center,
                             radius: r,
-                            startAngle: Angle(degrees: item.angle.startDegree),
-                            endAngle: Angle(degrees: item.angle.endDegree),
+                            startAngle: Angle(degrees: item.radarInfo.startDegree),
+                            endAngle: Angle(degrees: item.radarInfo.endDegree),
                             clockwise: false
                         )
                         path.closeSubpath()
