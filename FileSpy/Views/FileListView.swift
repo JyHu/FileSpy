@@ -54,7 +54,7 @@ private struct _FileListView: View {
                     .fill(item.color)
                     .frame(width: 24, height: 18)
                 
-                Image(systemName: item.children == nil ? "doc" : "folder")
+                Image(systemName: item.isDirectory ? "folder" : "doc")
                     .frame(width: 30)
                     .foregroundStyle(Color(.labelColor))
                 

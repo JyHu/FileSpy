@@ -26,7 +26,7 @@ struct RadarView: View {
                         }
                         
                         let expand: Double = item.id == viewModel.hoveringItem?.id ? 5 : 0
-                        let r = radius * Double(item.radarLevel) / Double(viewModel.maxLevel) + expand
+                        let r = radius * Double(item.radarLevel) / Double(viewModel.maxRadarLevel) + expand
                         
                         var path = Path()
                         path.move(to: center)

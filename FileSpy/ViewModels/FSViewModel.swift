@@ -34,7 +34,7 @@ class FSViewModel: ObservableObject {
     @Published var sortStrategy: SorterStrategy = .none
     
     /// 雷达图最大的层级
-    @Published var maxLevel: Int = 0
+    @Published var maxRadarLevel: Int = 0
     
     /// 当前hover的节点
     @Published var hoveringItem: FileItem?
@@ -110,6 +110,11 @@ class FSViewModel: ObservableObject {
     /// 触发点击事件，只有在当前hoveritem有效的情况下，点击才有用
     func performClickAction() {
         if let current = hoveringItem {
+            if current.sortedChildren.isEmpty {
+                return
+            }
+            
+            self.hoveringItem = nil
             self.histories = current.routePath
             recheckTreeNodes()
         }
@@ -134,15 +139,27 @@ class FSViewModel: ObservableObject {
     /// 一般是在页面数据发生一定改变的时候调用，如数据源变更、排序方式变更等
     func recheckTreeNodes() {
         if style == .radar {
-            if let maxLevel = currentActiveNode()?.buildForRadarChart() {
-                self.maxLevel = maxLevel
+            if let maxRadarLevel = currentActiveNode()?.buildForRadarChart() {
+                self.maxRadarLevel = maxRadarLevel
             }
         }
     }
     
     /// 查找雷达图中当前hover的item
     func findHoveringRadarItem(at point: CGPoint, center: CGPoint, radius: Double) {
-        self.hoveringItem = currentActiveNode()?.findHoveringRadarItem(at: point, center: center, radius: radius, maxLevel: maxLevel)
+        self.hoveringItem = currentActiveNode()?
+            .findHoveringRadarItem(
+                at: point,
+                center: center,
+                radius: radius,
+                maxLevel: maxRadarLevel
+            )
+    }
+    
+    func findHoveringTreeMapItem(at point: CGPoint) {
+        self.hoveringItem = currentActiveNode()?.children?.first {
+            $0.blockRect.contains(point)
+        }
     }
 }
 
@@ -180,7 +197,13 @@ private extension FSViewModel {
                     totalSize += subDirectory.size
                     fileCount += subDirectory.count ?? 0
                 } else if let fileSize = resourceValues.fileSize {
-                    let fileItem = FileItem(children: nil, name: fileURL.lastPathComponent, size: UInt64(fileSize), count: nil, url: fileURL)
+                    let fileItem = FileItem(
+                        children: nil,
+                        name: fileURL.lastPathComponent,
+                        size: UInt64(fileSize),
+                        count: nil,
+                        url: fileURL
+                    )
                     children.append(fileItem)
                     totalSize += UInt64(fileSize)
                     fileCount += 1
@@ -190,6 +213,13 @@ private extension FSViewModel {
             print("Failed to read directory: \(directory.path), error: \(error)")
         }
         
-        return FileItem(children: children, name: directory.lastPathComponent, size: totalSize, count: fileCount, url: directory)
+        return FileItem(
+            children: children,
+            name: directory.lastPathComponent,
+            size: totalSize,
+            isDirectory: true,
+            count: fileCount,
+            url: directory
+        )
     }
 }

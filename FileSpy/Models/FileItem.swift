@@ -27,6 +27,8 @@ class FileItem: Identifiable, Codable, ObservableObject, CustomStringConvertible
     let size: UInt64
     /// 当前如果为文件夹的话，其下总共有多少子文件项，递归所有子目录
     let count: Int?
+    /// 是否时文件夹
+    let isDirectory: Bool
     /// 文件所在的路径，只有遍历文件的时候才会有，对于读取json文件的时候不会有
     var url: URL?
     /// 父节点
@@ -42,6 +44,8 @@ class FileItem: Identifiable, Codable, ObservableObject, CustomStringConvertible
     var angle = AngleInfo(startDegree: 0, endDegree: 360)
     /// 雷达图显示时的层级
     var radarLevel: Int = 1
+    /// treemap模式下每个节点的位置信息
+    var blockRect: CGRect = CGRect.zero
     
     /// 排序后的子文件列表
     @Published var sortedChildren: [FileItem] = []
@@ -67,14 +71,16 @@ class FileItem: Identifiable, Codable, ObservableObject, CustomStringConvertible
         case name
         case size
         case count
+        case isDirectory
     }
     
-    init(children: [FileItem]?, name: String, size: UInt64, count: Int?, url: URL? = nil) {
+    init(children: [FileItem]?, name: String, size: UInt64, isDirectory: Bool = false, count: Int?, url: URL? = nil) {
         self.children = children
         self.name = name
         self.size = size
         self.count = count
         self.url = url
+        self.isDirectory = isDirectory
     }
     
     /// 当前节点用于排序的数据
@@ -96,35 +102,6 @@ class FileItem: Identifiable, Codable, ObservableObject, CustomStringConvertible
         }
     }
     
-    /// 计算雷达图的角度信息
-    func buildForRadarChart() -> Int {
-        /// 递归计算
-        func compile(for previousNode: FileItem, from startDegree: Double, to endDegree: Double, level: Int) -> Int {
-            previousNode.angle = AngleInfo(startDegree: startDegree, endDegree: endDegree)
-            previousNode.radarLevel = level
-            
-            var maxLevel = level
-            
-            if !previousNode.sortedChildren.isEmpty {
-                let total = previousNode.sortedChildren.reduce(0) { $0 + $1.size }
-                var currentStart = startDegree
-                
-                for child in previousNode.sortedChildren {
-                    let proportion = Double(child.size) / Double(total)
-                    let currentEnd = currentStart + proportion * (endDegree - startDegree)
-                    
-                    maxLevel = max(maxLevel, compile(for: child, from: currentStart, to: currentEnd, level: level + 1))
-                    
-                    currentStart = currentEnd
-                }
-            }
-            
-            return maxLevel
-        }
-        
-        return compile(for: self, from: 0, to: 360, level: 1)
-    }
-    
     /// 根据排序条件，对当前节点下的所有子节点进行递归排序
     func sorted(by category: SorterCategory, strategy: SorterStrategy) {
         if let children = children {
@@ -144,31 +121,6 @@ class FileItem: Identifiable, Codable, ObservableObject, CustomStringConvertible
         } else {
             sortedChildren = []
         }
-    }
-    
-    /// 查找当前hover点所在的节点
-    /// - Parameters:
-    ///   - point: 当前鼠标hover的点
-    ///   - center: 雷达图的圆心坐标
-    ///   - radius: 雷达图最大的半径
-    ///   - maxLevel: 雷达图总共有多少层
-    /// - Returns: hover的节点
-    func findHoveringRadarItem(at point: CGPoint, center: CGPoint, radius: Double, maxLevel: Int) -> FileItem? {
-        let dx = point.x - center.x
-        let dy = point.y - center.y
-        let sqDistance = dx * dx + dy * dy
-        
-        if abs(dx) > radius || abs(dy) > radius || sqDistance > radius * radius {
-            return nil
-        }
-        
-        let degree = point.degree(to: center)
-        
-        if let child = sortedChildren.first(where: { $0.contains(degree: degree) }) {
-            return child.findBestMatch(degree: degree, sqDistance: sqDistance, maxRadius: radius, maxLevel: maxLevel)
-        }
-        
-        return nil
     }
     
     var description: String {
@@ -203,53 +155,5 @@ private extension FileItem {
         case 9: "\t\t\t\t\t\t\t"
         default: Array(repeating: "\t", count: level + 1).joined()
         }
-    }
-}
-
-private extension FileItem {
-    
-    /// 寻找当前节点下的hover的节点
-    /// - Parameters:
-    ///   - degree: hover点的角度
-    ///   - sqDistance: hover点距离圆心半径的平方
-    ///   - maxRadius: 圆形最大的半径
-    ///   - maxLevel: 雷达图有多少层
-    /// - Returns: 当前鼠标hover的节点
-    func findBestMatch(degree: Double, sqDistance: Double, maxRadius: Double, maxLevel: Int) -> FileItem? {
-        if isWithinDistance(sqDistance, maxRadius: maxRadius, maxLevel: maxLevel) {
-            return self
-        }
-        
-        for child in sortedChildren {
-            if child.contains(degree: degree) {
-                return child.findBestMatch(degree: degree, sqDistance: sqDistance, maxRadius: maxRadius, maxLevel: maxLevel)
-            }
-        }
-        
-        return nil
-    }
-    
-    /// 判断当前扇形角度范围内是否包含给定的角度
-    /// - Parameter degree: 需要判断的角度
-    /// - Returns: Bool
-    func contains(degree: Double) -> Bool {
-        if angle.startDegree <= angle.endDegree {
-            return degree >= angle.startDegree && degree <= angle.endDegree
-        } else {
-            return degree >= angle.startDegree || degree <= angle.endDegree
-        }
-    }
-    
-    /// 判断给定的点是否在当前扇形范围内
-    /// - Parameters:
-    ///   - sqDistance: 判断的点距离圆心半径的平方
-    ///   - maxRadius: 图形最大的半径，即整个雷达图最外为圆圈的半径
-    ///   - maxLevel: 雷达图有多少层
-    /// - Returns: Bool
-    func isWithinDistance(_ sqDistance: Double, maxRadius: Double, maxLevel: Int) -> Bool {
-        let minR = maxRadius * Double(radarLevel - 1) / Double(maxLevel)
-        let maxR = maxRadius * Double(radarLevel) / Double(maxLevel)
-        
-        return (minR * minR)...(maxR * maxR) ~= sqDistance
     }
 }

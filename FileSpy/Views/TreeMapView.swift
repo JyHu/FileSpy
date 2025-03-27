@@ -7,108 +7,15 @@
 
 import SwiftUI
 
-private struct HeatWeight {
-    let weight: Double
-    let color = Color.random
-    let items: [FileItem]
-}
-
 struct TreeMapView: View {
     @ObservedObject var viewModel = FSViewModel.shared
     
     var body: some View {
-        GeometryReader { geometry in
-            if let sortedItems = viewModel.currentActiveNode()?.sortedChildren, !sortedItems.isEmpty {
-                heatMap(for: sortedItems, in: geometry.size)
-            } else {
-                VStack { }
-            }
-        }
-    }
-    
-    @ViewBuilder
-    func heatMap(for items: [FileItem], in size: CGSize) -> some View {
-        if items.count == 1 {
-            makeFileBlock(items[0], size: size)
-        } else if items.count > 1 {
-            heatMap2(for: items, in: size)
-        }
-    }
-    
-    @ViewBuilder
-    func heatMap2(for items: [FileItem], in size: CGSize) -> some View {
-        let width = size.width
-        let height = size.height
-        
-        let (leading, trailing) = split(items: items)
-        
-        if width > height {
-            HStack(spacing: 1) {
-                heatMap(for: leading.items, in: CGSizeMake((width - 1) * leading.weight, height))
-                heatMap(for: trailing.items, in: CGSizeMake((width - 1) * trailing.weight, height))
-            }
+        if let currentNode = viewModel.currentActiveNode() {
+            _TreeMapView(fileItem: currentNode)
         } else {
-            VStack(spacing: 1) {
-                heatMap(for: leading.items, in: CGSizeMake(width, (height - 1) * leading.weight))
-                heatMap(for: trailing.items, in: CGSizeMake(width, (height - 1) * trailing.weight))
-            }
+            VStack { }
         }
-    }
-    
-    @ViewBuilder
-    func makeFileBlock(_ file: FileItem, size: CGSize) -> some View {
-        let sizeVal = Double(file.size).formatFileSize()
-        
-        Button {
-            if file.children == nil {
-                print("file: \(file.name)")
-            } else {
-                viewModel.chooice(file)
-            }
-        } label: {
-            let isSmall = size.isLessThan(50)
-            
-            VStack {
-                if isSmall {
-                    if size.isLessThan(24) {
-                        if size.isLessThan(12) {
-                            
-                        } else {
-                            Text("...")
-                                .font(.system(size: min(size.width, size.height) * 0.5))
-                        }
-                    } else {
-                        Text("...")
-                    }
-                } else {
-                    Text(file.name)
-                    Text("\(sizeVal.size, specifier: "%.2f") \(sizeVal.unit.unit)")
-                }
-            }
-            .padding(.all, isSmall ? 0 : 5)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(file.color)
-        }
-        .buttonStyle(.borderless)
-        .frame(width: size.width, height: size.height)
-        .help("\(file.name)\n\(sizeVal.size, specifier: "%.2f") \(sizeVal.unit.unit)")
-    }
-    
-    private func split(items: [FileItem]) -> (HeatWeight, HeatWeight) {
-        let center = items.count / 2
-        
-        let leading = Array(items.prefix(center))
-        let trailing = Array(items.suffix(from: center))
-        
-        let leadingSize: Double = leading.reduce(0) { $0 + Double($1.size) }
-        let trailingSize: Double = trailing.reduce(0) { $0 + Double($1.size) }
-        
-        let totalSize = leadingSize + trailingSize
-        
-        return (
-            HeatWeight(weight: leadingSize / totalSize, items: leading),
-            HeatWeight(weight: trailingSize / totalSize, items: trailing)
-        )
     }
 }
 
@@ -117,3 +24,81 @@ private extension CGSize {
         width < val || height < val
     }
 }
+
+private struct _TreeMapView: View {
+    @ObservedObject var fileItem: FileItem
+    @ObservedObject var viewModel = FSViewModel.shared
+
+    var body: some View {
+        GeometryReader { proxy in
+            Canvas { context, size in
+                fileItem.buildForTreeMapChart(canvasSize: size)
+                
+                for child in fileItem.sortedChildren {
+                    if child.id == viewModel.hoveringItem?.id {
+                        continue
+                    }
+                    
+                    context.drawFileItem(child, isSelected: false)
+                }
+                
+                if let hoveringItem = viewModel.hoveringItem {
+                    context.drawFileItem(hoveringItem, isSelected: true)
+                }
+            }
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let cGPoint):
+                    viewModel.findHoveringTreeMapItem(at: cGPoint)
+                case .ended:
+                    viewModel.hoveringItem = nil
+                }
+            }
+            .onTapGesture {
+                viewModel.performClickAction()
+            }
+        }
+    }
+}
+
+extension GraphicsContext {
+    func drawFileItem(_ fileItem: FileItem, isSelected: Bool) {
+        let rect = fileItem.blockRect
+
+        fill(Path(rect), with: .color(fileItem.color))
+        
+        if rect.size.isLessThan(12) { return }
+        
+        if rect.size.isLessThan(24) {
+            drawDots(in: rect, fontSize: min(rect.size.width, rect.size.height) * 0.5)
+        } else if rect.size.isLessThan(50) {
+            drawDots(in: rect, fontSize: 12)
+        } else {
+            let sizeVal = Double(fileItem.size).formatFileSize()
+            let text = String(format: "\(fileItem.name)\n%.2f \(sizeVal.unit.unit)", sizeVal.size)
+            let insetRect = rect.insetBy(dx: 5, dy: 5)
+            
+            if let (fontSize, textSize) = text.suitableFontSize(in: insetRect) {
+                drawText(text, in: textSize.centered(in: insetRect), fontSize: fontSize)
+            } else {
+                drawDots(in: rect, fontSize: 12)
+            }
+        }
+    }
+    
+    private func drawDots(in rect: CGRect, fontSize: CGFloat) {
+        let text = "..."
+        let size = text.boundingSize(with: fontSize, in: rect.size)
+        let insetRect = size.centered(in: rect)
+        drawText(text, in: insetRect, fontSize: fontSize)
+    }
+
+    private func drawText(_ text: String, in rect: CGRect, fontSize: CGFloat) {
+        let resolvedText = Text(text)
+            .font(.system(size: fontSize))
+            .foregroundColor(.black)
+        
+        draw(resolvedText, in: rect)
+    }
+}
+
