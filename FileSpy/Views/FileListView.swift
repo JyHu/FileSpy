@@ -10,11 +10,12 @@ import SwiftUI
 /// 右侧文件列表页面
 struct FileListView: View {
     @ObservedObject var viewModel = FSViewModel.shared
-    
+    @AppStorage(SKs.hoveringRealtimeChange) private var hoveringRealtimeChange: Bool = true
+
     var body: some View {
         VStack {
             ScrollView {
-                if let item = viewModel.hoveringItem ?? viewModel.currentActiveNode() {
+                if let item = hoveringRealtimeChange ? (viewModel.hoveringItem ?? viewModel.currentActiveNode()) : viewModel.currentActiveNode() {
                     _FileListView(fileItem: item)
                 } else {
                     Text("No Data")

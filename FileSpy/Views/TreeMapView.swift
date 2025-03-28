@@ -95,7 +95,7 @@ private extension GraphicsContext {
     private func drawText(_ text: String, in rect: CGRect, fontSize: CGFloat) {
         let resolvedText = Text(text)
             .font(.system(size: fontSize, weight: .thin))
-            .foregroundColor(.black)
+            .foregroundColor(RandomViewModel.shared.textColor)
         
         draw(resolvedText, in: rect)
     }

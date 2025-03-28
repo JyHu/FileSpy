@@ -210,10 +210,16 @@ private extension FSViewModel {
         var children: [FileItem] = []
         
         do {
-            let fileURLs = try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey, .isDirectoryKey])
+            let resourceKeys: [URLResourceKey] = [.fileSizeKey, .isDirectoryKey, .isAliasFileKey, .isSymbolicLinkKey]
+            let fileURLs = try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: resourceKeys)
             
             for fileURL in fileURLs {
-                let resourceValues = try fileURL.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
+                let resourceValues = try fileURL.resourceValues(forKeys: Set(resourceKeys))
+                
+                // 跳过快捷方式（Alias）和符号链接（Symlink）
+                if resourceValues.isAliasFile == true || resourceValues.isSymbolicLink == true {
+                    continue
+                }
                 
                 if resourceValues.isDirectory == true {
                     let subDirectory = enumerateFilesize(directory: fileURL)

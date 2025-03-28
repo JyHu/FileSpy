@@ -10,7 +10,8 @@ import SwiftUI
 @main
 struct FileSpyApp: App {
     @ObservedObject var viewModel = FSViewModel.shared
-    
+    @Environment(\.openWindow) var openWindow
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -30,10 +31,15 @@ struct FileSpyApp: App {
             
             CommandGroup(replacing: .appSettings) {
                 Button("Preference") {
-                    print("preference")
+                    openWindow(id: WKs.preference)
                 }
                 .keyboardShortcut(",", modifiers: .command)
             }
         }
+        
+        WindowGroup(id: WKs.preference) {
+            PreferenceView()
+        }
+        .windowToolbarStyle(.unifiedCompact)
     }
 }

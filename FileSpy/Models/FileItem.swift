@@ -50,7 +50,7 @@ class FileItem: Identifiable, Codable, ObservableObject, CustomStringConvertible
     ///  用于辅助计算的显示信息
     
     /// 显示的颜色
-    var color = Color.random
+    var color = RandomViewModel.shared.randomColor()
     /// 饼状图显示信息
     var pieInfo = PieInfo(startDegree: 0, endDegree: 360)
     /// 雷达图显示时的信息

@@ -10,7 +10,8 @@ import Cocoa
 
 struct RootView: View {
     @ObservedObject var viewModel = FSViewModel.shared
-    
+    @AppStorage(SKs.hoveringRealtimeChange) private var hoveringRealtimeChange: Bool = true
+
     var body: some View {
         makeContentView()
             .toolbar {
@@ -105,7 +106,7 @@ private extension RootView {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     
                     FileListView()
-                        .frame(minWidth: 200, maxWidth: .infinity)
+                        .frame(minWidth: 200, maxWidth: 500)
                 }
             }
         }
@@ -131,7 +132,7 @@ private extension RootView {
                 }
                 .buttonStyle(.borderless)
                 
-                let histories = viewModel.hoveringItem?.routePath ?? viewModel.histories
+                let histories = hoveringRealtimeChange ? (viewModel.hoveringItem?.routePath ?? viewModel.histories) : viewModel.histories
                 
                 ForEach(0..<histories.count, id: \.self) { index in
                     let item = histories[index]
@@ -140,10 +141,22 @@ private extension RootView {
                         viewModel.chooice(item)
                     }
                     .buttonStyle(.borderless)
+                    .foregroundStyle(Color(.labelColor))
                     
                     if index != histories.count - 1 {
                         Image(systemName: "chevron.right")
+                            .foregroundStyle(.secondary)
                     }
+                }
+                
+                if let url = viewModel.currentActiveNode()?.url {
+                    Button {
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    } label: {
+                        Image(systemName: "folder")
+                            .foregroundStyle(.link)
+                    }
+                    .buttonStyle(.borderless)
                 }
             }
         }
