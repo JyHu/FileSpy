@@ -153,8 +153,8 @@ private extension RootView {
                     Button {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     } label: {
-                        Image(systemName: "folder")
-                            .foregroundStyle(.link)
+                        Image(systemName: "arrowshape.turn.up.right.fill")
+                            .foregroundStyle(Color.accentColor)
                     }
                     .buttonStyle(.borderless)
                 }

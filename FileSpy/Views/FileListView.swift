@@ -72,5 +72,26 @@ private struct _FileListView: View {
         }
         .frame(height: 20)
         .padding(.horizontal, 10)
+        .contextMenu {
+            if let url = item.url {
+                Button {
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                } label: {
+                    HStack {
+                        Image(systemName: "folder")
+                        Text("Activate")
+                    }
+                }
+                
+                Button {
+                    viewModel.chooice(item)
+                } label: {
+                    HStack {
+                        Image(systemName: "hand.tap")
+                        Text("Select")
+                    }
+                }
+            }
+        }
     }
 }
